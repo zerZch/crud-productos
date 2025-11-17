@@ -11,72 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Cargar productos al iniciar
     ListarProductos();
-    
-    // Evento submit del formulario
-    formProducto.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const formData = new FormData(formProducto);
-        formData.append('Accion', modoEdicion ? 'Modificar' : 'Guardar');
-        
-        fetch('registrar.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
-        .then(data => {
-            switch(data.accion) {
-                case 'Guardar':
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: '¡Éxito!',
-                            text: data.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
-                        formProducto.reset();
-                        ListarProductos();
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: data.message
-                        });
-                    }
-                    break;
-                    
-                case 'Modificar':
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: '¡Actualizado!',
-                            text: data.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
-                        cancelarEdicion();
-                        ListarProductos();
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: data.message
-                        });
-                    }
-                    break;
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Error de conexión'
-            });
-        });
-    });
-    
+
     // Función para listar productos
     function ListarProductos() {
         const formData = new FormData();
@@ -114,6 +49,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         </button>
                         <button class="btn btn-sm btn-info" onclick="buscarProducto(${producto.id})">
                             Ver
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="eliminarProducto(${producto.id}, '${producto.producto}')">
+                            Eliminar
                         </button>
                     </td>
                 </tr>
@@ -175,7 +113,59 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     };
-    
+
+    // Función para eliminar producto
+    window.eliminarProducto = function(id, nombreProducto) {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            html: `¿Deseas eliminar el producto <strong>${nombreProducto}</strong>?<br>Esta acción no se puede deshacer.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const formData = new FormData();
+                formData.append('Accion', 'Eliminar');
+                formData.append('id', id);
+
+                fetch('registrar.php', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Eliminado!',
+                            text: data.message,
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                        actualizarListaDespuesDeOperacion();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Error al eliminar el producto'
+                    });
+                });
+            }
+        });
+    };
+
     // Cancelar edición
     btnCancelar.addEventListener('click', cancelarEdicion);
 
@@ -293,8 +283,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    // Incorporar la actualización inteligente en las operaciones CRUD
-    const originalFormProductoOnSubmit = formProducto.onsubmit;
+    // Evento submit del formulario con actualización inteligente
     formProducto.addEventListener('submit', function(e) {
         e.preventDefault();
 
